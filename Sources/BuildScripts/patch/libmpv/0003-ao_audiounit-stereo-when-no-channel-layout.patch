@@ -1,0 +1,42 @@
+--- a/audio/out/ao_audiounit.m	2026-12-13 15:11:06
++++ b/audio/out/ao_audiounit.m	2026-12-13 15:11:06
+@@ -148,22 +148,27 @@
+ 
+     err = au_get_ary(p->audio_unit, kAudioUnitProperty_AudioChannelLayout, kAudioUnitScope_Output,
+                      0, (void**)&layout, &size);
+-    CHECK_CA_ERROR_L(coreaudio_error_audiounit,
+-                     "unable to retrieve audio unit channel layout");
++    if (err != noErr) {
++        // Some routes have no channel layout to report: tvOS on an HDMI sink in
++        // Dolby Atmos (12 channels) answers kAudioUnitErr_InvalidProperty. Play
++        // stereo, which the system takes on any route, rather than no sound.
++        MP_WARN(ao, "unable to retrieve audio unit channel layout (%d), using stereo output\n", (int)err);
++        layout = NULL;
++    } else {
++        MP_VERBOSE(ao, "AU channel layout tag: %x (%x)\n", layout->mChannelLayoutTag, layout->mChannelBitmap);
+ 
+-    MP_VERBOSE(ao, "AU channel layout tag: %x (%x)\n", layout->mChannelLayoutTag, layout->mChannelBitmap);
++        layout = convert_layout(layout, &size);
++        if (!layout) {
++            MP_ERR(ao, "unable to convert channel layout to list format\n");
++            goto coreaudio_error_audiounit;
++        }
+ 
+-    layout = convert_layout(layout, &size);
+-    if (!layout) {
+-        MP_ERR(ao, "unable to convert channel layout to list format\n");
+-        goto coreaudio_error_audiounit;
++        for (UInt32 i = 0; i < layout->mNumberChannelDescriptions; i++) {
++            MP_VERBOSE(ao, "channel map: %i: %u\n", i, layout->mChannelDescriptions[i].mChannelLabel);
++        }
+     }
+ 
+-    for (UInt32 i = 0; i < layout->mNumberChannelDescriptions; i++) {
+-        MP_VERBOSE(ao, "channel map: %i: %u\n", i, layout->mChannelDescriptions[i].mChannelLabel);
+-    }
+-
+-    if (af_fmt_is_spdif(ao->format) || instance.outputNumberOfChannels <= 2) {
++    if (!layout || af_fmt_is_spdif(ao->format) || instance.outputNumberOfChannels <= 2) {
+         ao->channels = (struct mp_chmap)MP_CHMAP_INIT_STEREO;
+         MP_VERBOSE(ao, "using stereo output\n");
+     } else {

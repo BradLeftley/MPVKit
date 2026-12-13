@@ -309,8 +309,8 @@ let package = Package(
 
         .binaryTarget(
             name: "Libmpv",
-            url: "https://github.com/mpvkit/MPVKit/releases/download/0.41.0-n8.1/Libmpv.xcframework.zip",
-            checksum: "b4d0a9ef26abd7bbf1e0a386902206deddaeae5cd36a8ab1ba638c5327389ca7"
+            url: "https://github.com/LumiBot56/MPVKit/releases/download/0.41.0-n8.1-audiounit1/Libmpv.xcframework.zip",
+            checksum: "acad9b5bc27ceb9c6693fd898c95beb36cd1f201655e96666acaad72169dc66a"
         ),
         //AUTO_GENERATE_TARGETS_END//
     ]
